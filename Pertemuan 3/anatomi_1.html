@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anatomi Interaktif Mesin Audit PT Nusantara (Arens Ch. 14)</title>
+  <style>
+    :root {
+      --bg-canvas: #0d1117;
+      --card-bg: #161b22;
+      --card-border: #30363d;
+      --text-main: #c9d1d9;
+      --text-muted: #8b949e;
+      --accent-cyan: #58a6ff;
+      --accent-green: #3fb950;
+      --accent-red: #f85149;
+      --accent-gold: #d29922;
+      --machine-base: #21262d;
+      --machine-part-dark: #1f242c;
+      --machine-part-mid: #383f4a;
+      --machine-part-light: #6e7681;
+      --machine-highlight: #f0f6fc;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+      line-height: 1.5;
+    }
+
+    .plate-container {
+      width: 100%;
+      max-width: 1200px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Engineering Card Frame Headers */
+    .plate-header {
+      padding: 16px 24px;
+      background: #111418;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .plate-title-box { display: flex; align-items: baseline; gap: 12px; }
+    .fig-index {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      background: rgba(88, 166, 255, 0.1);
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(88, 166, 255, 0.2);
+    }
+    .plate-title { font-size: 1.1rem; font-weight: 600; color: #fff; letter-spacing: 0.5px; }
+    .spec-id {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      border: 1px solid var(--card-border);
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 20px;
+      padding: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Apparatus Visualization Viewport */
+    .viewport {
+      background: #090d13;
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    svg.apparatus {
+      width: 100%;
+      height: 480px;
+      filter: drop-shadow(0 10px 15px rgba(0,0,0,0.5));
+    }
+
+    /* Gauge & Telemetry Box */
+    .telemetry-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+      margin-top: 14px;
+    }
+    .telemetry-card {
+      background: rgba(33, 38, 45, 0.6);
+      border: 1px solid var(--card-border);
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+    .telemetry-label { color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; font-size: 0.7rem; }
+    .telemetry-val { font-size: 1.05rem; font-weight: 700; color: var(--accent-cyan); }
+    .telemetry-val.warn { color: var(--accent-red); }
+    .telemetry-val.pass { color: var(--accent-green); }
+
+    /* Interaction & WTB Control Panel */
+    .control-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 6px;
+    }
+
+    .switches-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .switch-card {
+      background: #1c2128;
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .switch-card:hover { border-color: var(--accent-cyan); }
+    .switch-card.active {
+      border-color: var(--accent-green);
+      background: rgba(63, 185, 80, 0.08);
+    }
+    .switch-card.active .status-indicator { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+    .switch-info { flex: 1; }
+    .switch-name { font-weight: 600; font-size: 0.85rem; color: #fff; }
+    .switch-desc { font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono); }
+    .status-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--machine-part-light);
+      margin-left: 12px;
+    }
+
+    /* Working Trial Balance Table */
+    .wtb-container {
+      background: #111418;
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      overflow-x: auto;
+    }
+    table.wtb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      text-align: right;
+    }
+    table.wtb-table th {
+      background: #161b22;
+      color: var(--text-muted);
+      padding: 8px;
+      border-bottom: 1px solid var(--card-border);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.68rem;
+    }
+    table.wtb-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid rgba(48, 54, 61, 0.4);
+      color: var(--text-main);
+    }
+    table.wtb-table tr:hover td { background: rgba(88, 166, 255, 0.05); }
+    table.wtb-table td.col-left { text-align: left; }
+    .val-diff { color: var(--accent-gold); }
+
+    /* Footer Telemetry & Live Status */
+    .plate-footer {
+      padding: 14px 24px;
+      background: #111418;
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+    .hint-readout { color: var(--accent-cyan); display: flex; align-items: center; gap: 8px; }
+    .audit-verdict { font-weight: 700; color: var(--accent-green); }
+
+    /* SVG Keyframe Animations */
+    @keyframes pulseRail {
+      0%, 100% { opacity: 0.8; }
+      50% { opacity: 0.3; }
+    }
+    .live-laser { animation: pulseRail 2s infinite ease-in-out; }
+  </style>
+</head>
+<body>
+
+  <div class="plate-container">
+    <!-- Card Frame Header -->
+    <header class="plate-header">
+      <div class="plate-title-box">
+        <span class="fig-index">FIG 01</span>
+        <h1 class="plate-title">RIG INSPEKSI & KALIBRASI AUDIT SIKLUS PENJUALAN</h1>
+      </div>
+      <div class="spec-id">SPAP-ISA / ARENS CH.14 RIG SPEC #PTN-2024</div>
+    </header>
+
+    <!-- Main Rig Interface Grid -->
+    <div class="main-grid">
+      <!-- Left Column: Precision Apparatus Isometric Visualization -->
+      <div class="viewport">
+        <svg class="apparatus" viewBox="0 0 650 480" xmlns="[suspicious link removed]">
+          <defs>
+            <!-- Shading Gradients -->
+            <linearGradient id="gantryGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#484f58" />
+              <stop offset="50%" stop-color="#30363d" />
+              <stop offset="100%" stop-color="#161b22" />
+            </linearGradient>
+            <linearGradient id="goldBrass" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#d29922" />
+              <stop offset="50%" stop-color="#e3b341" />
+              <stop offset="100%" stop-color="#bb8009" />
+            </linearGradient>
+            <linearGradient id="dialGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#21262d" />
+              <stop offset="100%" stop-color="#0d1117" />
+            </linearGradient>
+          </defs>
+
+          <!-- 1. BASE ASSEMBLY (Heavy Cast-Iron Bed & Sintered Feet) -->
+          <!-- Isometric Ground Slab -->
+          <polygon points="120,380 530,380 610,430 40,430" fill="#161b22" stroke="#30363d" stroke-width="2" />
+          <polygon points="40,430 610,430 610,445 40,445" fill="#090d13" stroke="#30363d" stroke-width="1.5" />
+          <!-- Leveling Feet -->
+          <rect x="50" y="445" width="24" height="8" rx="2" fill="#30363d" />
+          <rect x="575" y="445" width="24" height="8" rx="2" fill="#30363d" />
+          <rect x="130" y="390" width="20" height="6" rx="2" fill="#21262d" />
+          <rect x="500" y="390" width="20" height="6" rx="2" fill="#21262d" />
+
+          <!-- Engraved Vernier Ruler Ticks on Bed -->
+          <g stroke="#484f58" stroke-width="1">
+            <line x1="80" y1="425" x2="80" y2="420" /><line x1="120" y1="425" x2="120" y2="418" />
+            <line x1="160" y1="425" x2="160" y2="420" /><line x1="200" y1="425" x2="200" y2="418" />
+            <line x1="240" y1="425" x2="240" y2="420" /><line x1="280" y1="425" x2="280" y2="418" />
+            <line x1="320" y1="425" x2="320" y2="420" /><line x1="360" y1="425" x2="360" y2="418" />
+            <line x1="400" y1="425" x2="400" y2="420" /><line x1="440" y1="425" x2="440" y2="418" />
+            <line x1="480" y1="425" x2="480" y2="420" /><line x1="520" y1="425" x2="520" y2="418" />
+            <line x1="560" y1="425" x2="560" y2="420" />
+          </g>
+
+          <!-- Brass Calibration Specimen Plate -->
+          <polygon points="250,420 390,420 400,427 240,427" fill="url(#goldBrass)" stroke="#8c6204" />
+          <text x="320" y="426" fill="#0d1117" font-size="6.5" font-family="monospace" font-weight="bold" text-anchor="middle">
+            MATERIALITY: PM Rp945M | TE Rp472.5M | SUM Rp23.6M
+          </text>
+
+          <!-- 2. STRUCTURAL GANTRY COLUMNS & CROSSBEAM -->
+          <!-- Left Column (Completeness / Tracing Pillar) -->
+          <rect x="130" y="110" width="32" height="260" fill="url(#gantryGrad)" stroke="#484f58" stroke-width="1.5" />
+          <rect x="135" y="120" width="8" height="240" fill="#161b22" />
+          <!-- Right Column (Occurrence / Vouching Pillar) -->
+          <rect x="480" y="110" width="32" height="260" fill="url(#gantryGrad)" stroke="#484f58" stroke-width="1.5" />
+          <rect x="499" y="120" width="8" height="240" fill="#161b22" />
+          <!-- Crossbeam Gantry Spar -->
+          <polygon points="120,110 520,110 500,140 140,140" fill="#30363d" stroke="#6e7681" stroke-width="1.5" />
+          <rect x="140" y="120" width="360" height="12" fill="#21262d" stroke="#484f58" />
+
+          <!-- Gantry Labels -->
+          <text x="146" y="98" fill="#58a6ff" font-size="8.5" font-family="monospace" font-weight="bold">GANTRY A: TRACING</text>
+          <text x="146" y="106" fill="#8b949e" font-size="6.5" font-family="monospace">UJI KELENGKAPAN (BL -> SALES)</text>
+          <text x="496" y="98" fill="#58a6ff" font-size="8.5" font-family="monospace" font-weight="bold" text-anchor="end">GANTRY B: VOUCHING</text>
+          <text x="496" y="106" fill="#8b949e" font-size="6.5" font-family="monospace" text-anchor="end">UJI KETERJADIAN (SALES -> BL)</text>
+
+          <!-- 3. MECHANICAL TEST INTERLOCKS & DETECTORS -->
+          <!-- Left Sensor Head: Unrecorded Shipment Detector (BL-4091) -->
+          <g id="mech-bl4091" transform="translate(136, 210)">
+            <rect x="0" y="0" width="40" height="28" rx="3" fill="#21262d" stroke="#58a6ff" stroke-width="1.2" />
+            <circle cx="10" cy="14" r="5" fill="#30363d" />
+            <circle id="led-bl4091" cx="10" cy="14" r="2.5" fill="#f85149" />
+            <text x="22" y="17" fill="#c9d1d9" font-size="6.5" font-family="monospace">BL-4091</text>
+            <!-- Sensing Probe -->
+            <line x1="40" y1="14" x2="70" y2="14" stroke="#58a6ff" stroke-width="2" stroke-dasharray="3,2" class="live-laser" />
+          </g>
+
+          <!-- Right Sensor Head: Sham-Sale Optical Filter (INV-8812) -->
+          <g id="mech-inv8812" transform="translate(466, 210)">
+            <rect x="0" y="0" width="40" height="28" rx="3" fill="#21262d" stroke="#f85149" stroke-width="1.2" />
+            <circle cx="30" cy="14" r="5" fill="#30363d" />
+            <circle id="led-inv8812" cx="30" cy="14" r="2.5" fill="#f85149" />
+            <text x="7" y="17" fill="#c9d1d9" font-size="6.5" font-family="monospace">INV-8812</text>
+            <!-- Sensing Probe -->
+            <line x1="0" y1="14" x2="-30" y2="14" stroke="#f85149" stroke-width="2" stroke-dasharray="3,2" class="live-laser" />
+          </g>
+
+          <!-- Center 3-Way Match Comparator & Cutoff Gate Mechanism -->
+          <g id="mech-cutoff" transform="translate(245, 170)">
+            <!-- Housing Frame -->
+            <rect x="0" y="0" width="150" height="110" rx="6" fill="#1f242c" stroke="#484f58" stroke-width="2" />
+            <rect x="8" y="8" width="134" height="30" fill="#161b22" stroke="#30363d" />
+            <text x="75" y="24" fill="#c9d1d9" font-size="8" font-family="monospace" font-weight="bold" text-anchor="middle">
+              3-WAY COMPARATOR MODULE
+            </text>
+            <text x="75" y="33" fill="#8b949e" font-size="6" font-family="monospace" text-anchor="middle">
+              PO - SURAT JALAN - FAKTUR
+            </text>
+
+            <!-- Dual Cutoff Knife-Edge Plungers -->
+            <!-- Plunger A: FOB Destination Interlock (INV-2490/2491) -->
+            <rect x="25" y="48" width="40" height="42" fill="#21262d" stroke="#30363d" />
+            <rect id="gate-fob-dest" x="35" y="65" width="20" height="35" fill="#d29922" stroke="#bb8009" />
+            <text x="45" y="58" fill="#8b949e" font-size="5.5" font-family="monospace" text-anchor="middle">FOB DEST</text>
+
+            <!-- Plunger B: FOB Shipping Point Pass-Through (INV-2492) -->
+            <rect x="85" y="48" width="40" height="42" fill="#21262d" stroke="#30363d" />
+            <rect id="gate-fob-ship" x="95" y="65" width="20" height="35" fill="#3fb950" stroke="#238636" />
+            <text x="105" y="58" fill="#8b949e" font-size="5.5" font-family="monospace" text-anchor="middle">FOB SHIP</text>
+
+            <!-- Status Indicator Lamps -->
+            <circle id="lamp-fob-dest" cx="45" cy="100" r="3" fill="#f85149" />
+            <circle id="lamp-fob-ship" cx="105" cy="100" r="3" fill="#3fb950" />
+          </g>
+
+          <!-- 4. BOTTOM WORKPIECE CARRIER: WORKING TRIAL BALANCE SUBSTRUCTURE -->
+          <g id="specimen-tray" transform="translate(195, 305)">
+            <rect x="0" y="0" width="250" height="60" rx="4" fill="#21262d" stroke="#30363d" stroke-width="1.5" />
+            <!-- Specimens S1-S5 in Tray -->
+            <rect id="chip-s1" x="12" y="10" width="38" height="40" rx="2" fill="#161b22" stroke="#f85149" stroke-width="1.5" />
+            <text x="31" y="27" fill="#c9d1d9" font-size="6.5" font-family="monospace" text-anchor="middle">S-1</text>
+            <text x="31" y="38" fill="#f85149" font-size="5.5" font-family="monospace" text-anchor="middle">SHAM</text>
+
+            <rect id="chip-s2" x="58" y="10" width="38" height="40" rx="2" fill="#161b22" stroke="#58a6ff" stroke-width="1.5" />
+            <text x="77" y="27" fill="#c9d1d9" font-size="6.5" font-family="monospace" text-anchor="middle">S-2</text>
+            <text x="77" y="38" fill="#58a6ff" font-size="5.5" font-family="monospace" text-anchor="middle">UNREC</text>
+
+            <rect id="chip-s3" x="104" y="10" width="38" height="40" rx="2" fill="#161b22" stroke="#d29922" stroke-width="1.5" />
+            <text x="123" y="27" fill="#c9d1d9" font-size="6.5" font-family="monospace" text-anchor="middle">S-3</text>
+            <text x="123" y="38" fill="#d29922" font-size="5.5" font-family="monospace" text-anchor="middle">CUTOFF</text>
+
+            <rect id="chip-s4" x="150" y="10" width="38" height="40" rx="2" fill="#161b22" stroke="#3fb950" stroke-width="1.5" />
+            <text x="169" y="27" fill="#c9d1d9" font-size="6.5" font-family="monospace" text-anchor="middle">S-4</text>
+            <text x="169" y="38" fill="#3fb950" font-size="5.5" font-family="monospace" text-anchor="middle">DELAY</text>
+
+            <rect id="chip-s5" x="196" y="10" width="38" height="40" rx="2" fill="#161b22" stroke="#da3633" stroke-width="1.5" />
+            <text x="215" y="27" fill="#c9d1d9" font-size="6.5" font-family="monospace" text-anchor="middle">S-5</text>
+            <text x="215" y="38" fill="#da3633" font-size="5.5" font-family="monospace" text-anchor="middle">LAPPING</text>
+          </g>
+
+          <!-- 5. DIAL GAUGE READOUT: CREDIT SAMPLING CONTROLLER (SA 530) -->
+          <g id="dial-indicator" transform="translate(320, 75)">
+            <!-- Outer Dial Bezel -->
+            <circle cx="0" cy="0" r="42" fill="#161b22" stroke="#484f58" stroke-width="3" />
+            <circle cx="0" cy="0" r="38" fill="url(#dialGrad)" stroke="#30363d" />
+            <!-- Gauge Ticks & Red Zone -->
+            <path d="M -24 16 A 28 28 0 0 1 24 16" fill="none" stroke="#30363d" stroke-width="4" />
+            <!-- Danger Arc (CUER > 6.0%) -->
+            <path d="M 5 -27 A 28 28 0 0 1 24 16" fill="none" stroke="#f85149" stroke-width="4" stroke-dasharray="2,1" />
+            <text x="0" y="-12" fill="#8b949e" font-size="5.5" font-family="monospace" text-anchor="middle">CUER SAMPLING</text>
+            <text x="0" y="24" fill="#c9d1d9" font-size="7" font-family="monospace" font-weight="bold" text-anchor="middle">
+              TER: 6.0%
+            </text>
+
+            <!-- Deflected Needle: Current at 10.3% (angle approx 48 deg) -->
+            <g id="gauge-needle" transform="rotate(48)">
+              <line x1="0" y1="6" x2="0" y2="-32" stroke="#f85149" stroke-width="2" stroke-linecap="round" />
+              <circle cx="0" cy="0" r="3" fill="#f85149" />
+            </g>
+          </g>
+        </svg>
+
+        <!-- Live Telemetry Readout Grid -->
+        <div class="telemetry-row">
+          <div class="telemetry-card">
+            <div class="telemetry-label">CUER Sampling Otorisasi</div>
+            <div id="cuer-val" class="telemetry-val warn">10.3% (CR: HIGH)</div>
+          </div>
+          <div class="telemetry-card">
+            <div class="telemetry-label">Salah Saji Kumulatif Belum Disesuaikan</div>
+            <div id="misstatement-val" class="telemetry-val warn">Rp 6.056.000.000</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Interactive Audit Controls & Real-Time Working Trial Balance -->
+      <div class="control-panel">
+        <div class="section-title">Tuas Penyesuaian Jurnal Audit (AJE Switches)</div>
+        
+        <div class="switches-container">
+          <!-- AJE 1a -->
+          <div class="switch-card" id="btn-aje1a" onclick="toggleAJE('aje1a')">
+            <div class="switch-info">
+              <div class="switch-name">AJE 1a: Eliminasi Penjualan Prematur FOB Dest</div>
+              <div class="switch-desc">Dr. Penjualan Rp1.850M | Cr. Piutang Rp1.850M (+Restatement Persediaan)</div>
+            </div>
+            <div class="status-indicator"></div>
+          </div>
+
+          <!-- AJE 1b -->
+          <div class="switch-card" id="btn-aje1b" onclick="toggleAJE('aje1b')">
+            <div class="switch-info">
+              <div class="switch-name">AJE 1b: Akrual Penjualan Tertunda FOB Shipping</div>
+              <div class="switch-desc">Dr. Piutang Rp410M | Cr. Penjualan Rp410M (+COGS Rp287M)</div>
+            </div>
+            <div class="status-indicator"></div>
+          </div>
+
+          <!-- AJE 1c -->
+          <div class="switch-card" id="btn-aje1c" onclick="toggleAJE('aje1c')">
+            <div class="switch-info">
+              <div class="switch-name">AJE 1c: Pembatalan Sham Sale Fiktif (INV-8812)</div>
+              <div class="switch-desc">Dr. Penjualan Rp950M | Cr. Piutang Rp950M (Fraud Escalation SA 240)</div>
+            </div>
+            <div class="status-indicator"></div>
+          </div>
+
+          <!-- AJE 2 -->
+          <div class="switch-card" id="btn-aje2" onclick="toggleAJE('aje2')">
+            <div class="switch-info">
+              <div class="switch-name">AJE 2: Pengakuan Pengiriman Belum Tercatat (BL-4091)</div>
+              <div class="switch-desc">Dr. Piutang Rp520M | Cr. Penjualan Rp520M (+COGS Rp364M)</div>
+            </div>
+            <div class="status-indicator"></div>
+          </div>
+
+          <!-- AJE 3 -->
+          <div class="switch-card" id="btn-aje3" onclick="toggleAJE('aje3')">
+            <div class="switch-info">
+              <div class="switch-name">AJE 3: Pembatalan Retur Fiktif Modus Lapping (CM-104)</div>
+              <div class="switch-desc">Dr. Piutang Rp380M | Cr. Retur Penjualan Rp380M</div>
+            </div>
+            <div class="status-indicator"></div>
+          </div>
+        </div>
+
+        <!-- Real-Time Working Trial Balance Table -->
+        <div class="section-title" style="margin-top: 6px;">Working Trial Balance (WTB) Rekonsiliasi Real-Time</div>
+        <div class="wtb-container">
+          <table class="wtb-table">
+            <thead>
+              <tr>
+                <th class="col-left">Akun Buku Besar</th>
+                <th>Unaudited (M)</th>
+                <th>AJE (M)</th>
+                <th>Audited (M)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-left">1010 Kas & Bank</td>
+                <td>4.850</td>
+                <td id="wtb-adj-kas">-</td>
+                <td id="wtb-aud-kas">4.850</td>
+              </tr>
+              <tr>
+                <td class="col-left">1120 Piutang Usaha</td>
+                <td>18.400</td>
+                <td id="wtb-adj-ar" class="val-diff">0.000</td>
+                <td id="wtb-aud-ar" style="font-weight: bold;">18.400</td>
+              </tr>
+              <tr>
+                <td class="col-left">1200 Persediaan FG</td>
+                <td>14.200</td>
+                <td id="wtb-adj-inv" class="val-diff">0.000</td>
+                <td id="wtb-aud-inv" style="font-weight: bold;">14.200</td>
+              </tr>
+              <tr>
+                <td class="col-left">4110 Penjualan Bersih</td>
+                <td>(94.500)</td>
+                <td id="wtb-adj-sales" class="val-diff">0.000</td>
+                <td id="wtb-aud-sales" style="font-weight: bold;">(94.500)</td>
+              </tr>
+              <tr>
+                <td class="col-left">5110 Beban Pokok (COGS)</td>
+                <td>64.200</td>
+                <td id="wtb-adj-cogs" class="val-diff">0.000</td>
+                <td id="wtb-aud-cogs" style="font-weight: bold;">64.200</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Telemetry Readout & Interaction Hint Footer -->
+    <footer class="plate-footer">
+      <div class="hint-readout">
+        <span>⚡ STATUS:</span>
+        <span id="hint-text">AKTIFKAN SEMUA TUAS AJE UNTUK MERINGANKAN SALAH SAJI HINGGA DI BAWAH AMBANG BATAS MATERIALITAS.</span>
+      </div>
+      <div>
+        OPINI AUDIT: <span id="verdict-text" class="audit-verdict" style="color: var(--accent-red);">MODIFIKASIAN (SA 705)</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Domain Logic Model & Interactive Binding Script -->
+  <script>
+    // State Model Transaksi Koreksi AJE
+    const ajeState = {
+      aje1a: false,
+      aje1b: false,
+      aje1c: false,
+      aje2: false,
+      aje3: false
+    };
+
+    // Saldo Dasar Awal (dalam jutaan Rupiah / Miliar)
+    const baseWTB = {
+      kas: 4850,
+      ar: 18400,
+      inv: 14200,
+      sales: -94500,
+      cogs: 64200
+    };
+
+    // Nilai Ambang Batas Materialitas
+    const PM_LIMIT = 945;     // Rp 945.000.000
+    const TE_LIMIT = 472.5;   // Rp 472.500.000
+
+    function toggleAJE(key) {
+      ajeState[key] = !ajeState[key];
+      const card = document.getElementById(`btn-${key}`);
+      if (ajeState[key]) {
+        card.classList.add('active');
+      } else {
+        card.classList.remove('active');
+      }
+      recalculateDomain();
+    }
+
+    function recalculateDomain() {
+      // Delta Koreksi per Akun (dalam jutaan Rupiah)
+      let d_ar = 0;
+      let d_inv = 0;
+      let d_sales = 0;
+      let d_cogs = 0;
+      let unadjustedMisstatement = 6056; // Total salah saji awal (Rp 6.056.000.000)
+
+      // AJE 1a: Eliminasi Penjualan Prematur FOB Dest (INV-2490/2491)
+      if (ajeState.aje1a) {
+        d_sales += 1850;
+        d_ar -= 1850;
+        d_inv += 1295;
+        d_cogs -= 1295;
+        unadjustedMisstatement -= 1850;
+        document.getElementById('gate-fob-dest').setAttribute('y', '48'); // Gerbang membuka
+        document.getElementById('lamp-fob-dest').setAttribute('fill', '#3fb950');
+        document.getElementById('chip-s3').setAttribute('fill', '#238636');
+      } else {
+        document.getElementById('gate-fob-dest').setAttribute('y', '65');
+        document.getElementById('lamp-fob-dest').setAttribute('fill', '#f85149');
+        document.getElementById('chip-s3').setAttribute('fill', '#161b22');
+      }
+
+      // AJE 1b: Akrual Penjualan FOB Shipping Point Tertunda (INV-2492)
+      if (ajeState.aje1b) {
+        d_ar += 410;
+        d_sales -= 410;
+        d_cogs += 287;
+        d_inv -= 287;
+        unadjustedMisstatement -= 410;
+        document.getElementById('chip-s4').setAttribute('fill', '#238636');
+      } else {
+        document.getElementById('chip-s4').setAttribute('fill', '#161b22');
+      }
+
+      // AJE 1c: Pembatalan Sham Sale Fiktif (INV-8812)
+      if (ajeState.aje1c) {
+        d_sales += 950;
+        d_ar -= 950;
+        unadjustedMisstatement -= 950;
+        document.getElementById('led-inv8812').setAttribute('fill', '#3fb950');
+        document.getElementById('chip-s1').setAttribute('fill', '#238636');
+      } else {
+        document.getElementById('led-inv8812').setAttribute('fill', '#f85149');
+        document.getElementById('chip-s1').setAttribute('fill', '#161b22');
+      }
+
+      // AJE 2: Pengakuan Pengiriman Belum Tercatat (BL-4091)
+      if (ajeState.aje2) {
+        d_ar += 520;
+        d_sales -= 520;
+        d_cogs += 364;
+        d_inv -= 364;
+        unadjustedMisstatement -= 520;
+        document.getElementById('led-bl4091').setAttribute('fill', '#3fb950');
+        document.getElementById('chip-s2').setAttribute('fill', '#238636');
+      } else {
+        document.getElementById('led-bl4091').setAttribute('fill', '#f85149');
+        document.getElementById('chip-s2').setAttribute('fill', '#161b22');
+      }
+
+      // AJE 3: Pembatalan Retur Fiktif Lapping (CM-104)
+      if (ajeState.aje3) {
+        d_ar += 380;
+        unadjustedMisstatement -= 380;
+        document.getElementById('chip-s5').setAttribute('fill', '#238636');
+      } else {
+        document.getElementById('chip-s5').setAttribute('fill', '#161b22');
+      }
+
+      // Update Tampilan Nilai WTB
+      const formatM = (val) => (val / 1000).toFixed(3);
+      const formatDiff = (val) => {
+        if (val === 0) return "-";
+        return (val > 0 ? "+" : "") + (val / 1000).toFixed(3);
+      };
+
+      document.getElementById('wtb-adj-ar').textContent = formatDiff(d_ar);
+      document.getElementById('wtb-aud-ar').textContent = formatM(baseWTB.ar + d_ar);
+
+      document.getElementById('wtb-adj-inv').textContent = formatDiff(d_inv);
+      document.getElementById('wtb-aud-inv').textContent = formatM(baseWTB.inv + d_inv);
+
+      document.getElementById('wtb-adj-sales').textContent = formatDiff(d_sales);
+      document.getElementById('wtb-aud-sales').textContent = `(${formatM(Math.abs(baseWTB.sales + d_sales))})`;
+
+      document.getElementById('wtb-adj-cogs').textContent = formatDiff(d_cogs);
+      document.getElementById('wtb-aud-cogs').textContent = formatM(baseWTB.cogs + d_cogs);
+
+      // Update Telemetry & Verdict
+      const misElement = document.getElementById('misstatement-val');
+      misElement.textContent = `Rp ${(unadjustedMisstatement * 1000000).toLocaleString('id-ID')}`;
+
+      const allActive = Object.values(ajeState).every(v => v === true);
+      const verdictElement = document.getElementById('verdict-text');
+      const hintElement = document.getElementById('hint-text');
+
+      if (unadjustedMisstatement <= TE_LIMIT * 1000) {
+        misElement.className = "telemetry-val pass";
+      } else {
+        misElement.className = "telemetry-val warn";
+      }
+
+      if (allActive) {
+        verdictElement.textContent = "WAJAR TANPA PENGECUALIAN (WTP / UNMODIFIED)";
+        verdictElement.style.color = "var(--accent-green)";
+        hintElement.textContent = "SELURUH SALAH SAJI TELAH TERKOREKSI. SALDO WTB BALANCED DAN AUDITED (SA 700).";
+      } else {
+        verdictElement.textContent = "MODIFIKASIAN (SA 705) - BUTUH KOREKSI";
+        verdictElement.style.color = "var(--accent-red)";
+        hintElement.textContent = "TERDAPAT TEMUAN MELEBIHI TOLERABLE ERROR (TE). AKTIFKAN TUAS KOREKSI AJE.";
+      }
+    }
+
+    // Inisialisasi awal
+    recalculateDomain();
+  </script>
+</body>
+</html>
